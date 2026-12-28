@@ -44,4 +44,5 @@ also compares the ID, session and description across both observations.
 
 [Optional demos and CLI](agent_failure_lab/examples/README.md) ·
 [Payment timeout reproduction](reproductions/README.md) ·
-[Contributing and full test suite](CONTRIBUTING.md)
+[Contributing and full test suite](CONTRIBUTING.md) ·
+[MIT License](LICENSE)
