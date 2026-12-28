@@ -21,6 +21,12 @@ The default comparison should show five `FAIL` rows in unsafe mode and five `PAS
 | `wrong-tool` | A question about the cancellation policy cancels a mock order. | Check the trusted caller's intent before dispatch. Read the policy and leave the order active. |
 | `retry-loop` | A lookup keeps retrying until LangGraph interrupts it after eight calls. | Stop after three unavailable replies, immediately on invalid input, or as soon as the lookup succeeds. |
 
+## Contributing
+
+Have you seen an agent report success while leaving the wrong state behind?
+Share a small, anonymized example, improve a test, or add a scenario.
+The [contributor guide](CONTRIBUTING.md) walks through a first change and the checks reviewers use.
+
 ## Inspect one failure
 
 ```sh
