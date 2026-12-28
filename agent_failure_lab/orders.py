@@ -1,6 +1,5 @@
 """Run a timeout-after-commit experiment against a local mock order service."""
 
-import argparse
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
@@ -53,9 +52,7 @@ class ExperimentResult:
     stored_orders: tuple[StoredOrder, ...]
 
 
-def _accept_order(
-    store: sqlite3.Connection, logical_id: str, mode: Mode
-) -> tuple[int, bool]:
+def _accept_order(store: sqlite3.Connection, logical_id: str, mode: Mode) -> tuple[int, bool]:
     key = logical_id if mode == "idempotent" else None
     with store:
         inserted = store.execute(
@@ -147,30 +144,3 @@ def run_experiment(mode: Mode, *logical_ids: str) -> ExperimentResult:
         rows = store.execute("SELECT order_id, logical_id FROM orders ORDER BY order_id")
         stored_orders = tuple(StoredOrder(*row) for row in rows)
     return ExperimentResult(runs, stored_orders)
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("unsafe", "idempotent"), required=True)
-    parser.add_argument("--order-id", default="demo-order-001", help="logical order ID")
-    args = parser.parse_args()
-    if not args.order_id:
-        parser.error("--order-id must be nonempty")
-
-    result = run_experiment(args.mode, args.order_id)
-    run = result.runs[0]
-    print(f"{args.mode} mode | logical order {run.logical_id}")
-    for number, attempt in enumerate(run.attempts, start=1):
-        action = "committed" if attempt.inserted else "reused"
-        outcome = "response timed out" if attempt.response_lost else "response received"
-        print(f"  Attempt {number} | {action} order #{attempt.order_id} | {outcome}")
-        if number == run.attempts_before_resume:
-            nodes = ", ".join(run.pending_nodes)
-            print(f"  Retry budget exhausted | resuming checkpoint at {nodes}")
-    print(f"  Graph received order #{run.acknowledged_order_id}")
-    print(f"Tool attempts: {len(run.attempts)}")
-    print(f"Stored orders: {len(result.stored_orders)}")
-
-
-if __name__ == "__main__":
-    main()
