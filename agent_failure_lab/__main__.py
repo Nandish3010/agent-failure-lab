@@ -1,4 +1,4 @@
-"""Compare five deterministic LangGraph failures and their safeguards."""
+"""Compare deterministic LangGraph failures and their safeguards."""
 
 import argparse
 import json
@@ -29,7 +29,9 @@ def _print_run(result: Result, order_id: str | None, mode: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", choices=("all", *SCENARIOS), help="default: compare all five")
+    parser.add_argument(
+        "--scenario", choices=("all", *SCENARIOS), help="default: compare all scenarios"
+    )
     parser.add_argument(
         "--mode",
         choices=("compare", "unsafe", "safe", "idempotent"),

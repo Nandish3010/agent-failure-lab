@@ -1,8 +1,8 @@
 # Agent Failure Lab
 
-Run five small LangGraph experiments to see how an agent can finish a task and still leave the wrong state behind. Each experiment runs twice with the same inputs. The first run reproduces a failure. The second adds one safeguard and checks the outcome.
+Run six small LangGraph experiments to see how an agent can finish a task and still leave the wrong state behind. Each experiment runs twice with the same inputs. The first run reproduces a failure. The second adds one safeguard and checks the outcome.
 
-## Run all five
+## Run all six
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run these commands from the project root. The project defaults to Python 3.13. After setup, all experiments run offline with synthetic inputs, local tools and no model keys.
 
@@ -11,15 +11,28 @@ uv sync --locked
 uv run --locked --offline python -m agent_failure_lab
 ```
 
-The default comparison should show five `FAIL` rows in unsafe mode and five `PASS` rows in safe mode. Each check compares the observed outcome to the same expectation in both modes.
+The default comparison should show six `FAIL` rows in unsafe mode and six `PASS` rows in safe mode. Each check compares the observed outcome to the same expectation in both modes.
 
 | Scenario | Unsafe outcome | Safeguard and expected outcome |
 | --- | --- | --- |
 | `order-timeout` | A write succeeds, the reply is lost and three copies of one order exist after retries. | Reuse a logical order ID so three calls store one order. |
+| [`payment-resume`](reproductions/README.md) | A single checkpoint resume produces one tool message but two payments. | The provider honors the same payment key on replay and returns the first receipt. |
 | `missing-data` | The agent skips day 2 and locks in the upper limit on day 3. | Pause at the gap. After day 2 arrives, the lower limit on day 2 wins. |
 | `stale-memory` | An old Bengaluru address matches more words in a restaurant query. | Use the latest version of the home city, Pune, even if updates arrived out of order. |
 | `wrong-tool` | A question about the cancellation policy cancels a mock order. | Check the trusted caller's intent before dispatch. Read the policy and leave the order active. |
 | `retry-loop` | A lookup keeps retrying until LangGraph interrupts it after eight calls. | Stop after three unavailable replies, immediately on invalid input, or as soon as the lookup succeeds. |
+
+## Reproduce a reported LangGraph failure
+
+[LangGraph #9185](https://github.com/langchain-ai/langgraph/issues/9185) describes a payment that
+succeeds just before the reply times out. Compare the provider ledger with the graph history.
+
+```sh
+uv run --frozen --offline python -m agent_failure_lab --scenario payment-resume
+```
+
+The fast simulation uses one checkpoint resume and no automatic retry. To run the same graph
+with a two-second timeout and a five-second reply delay, use the [local HTTP reproduction](reproductions/README.md).
 
 ## Contributing
 

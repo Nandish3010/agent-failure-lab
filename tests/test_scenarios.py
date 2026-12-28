@@ -7,7 +7,7 @@ from agent_failure_lab.stale_memory import CityUpdate
 
 class ComparisonTests(unittest.TestCase):
     def test_every_default_experiment_exposes_and_prevents_a_failure(self):
-        self.assertEqual(len(SCENARIOS), 5)
+        self.assertTrue(SCENARIOS)
         for name in SCENARIOS:
             with self.subTest(name=name):
                 unsafe = run_scenario(name, "unsafe")

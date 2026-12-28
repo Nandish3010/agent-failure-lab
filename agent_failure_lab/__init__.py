@@ -1,6 +1,6 @@
 """Deterministic LangGraph failure experiments with isolated local tools."""
 
-from . import missing_data, retry_loop, stale_memory, wrong_tool
+from . import missing_data, payment_resume, retry_loop, stale_memory, wrong_tool
 from .orders import (
     ExperimentResult,
     LostResponse,
@@ -57,6 +57,7 @@ def _order_timeout(mode: Mode, order_id: str = DEFAULT_ORDER_ID) -> Result:
 
 _SCENARIOS = {
     "order-timeout": _order_timeout,
+    "payment-resume": payment_resume.run,
     "missing-data": missing_data.run,
     "stale-memory": stale_memory.run,
     "wrong-tool": wrong_tool.run,

@@ -66,8 +66,8 @@ have stopped on the invalid request. A regression test can check both outcomes i
 4. **Register the scenario.** Import the module and map a short name such as
    `"partial-write"` to its `run` function in [`_SCENARIOS`](agent_failure_lab/__init__.py).
    The CLI picks up the name automatically. Update the scenario table and totals in
-   the README, [CLI help](agent_failure_lab/__main__.py), [CLI tests](tests/test_cli.py)
-   and [scenario tests](tests/test_scenarios.py).
+   the README. For a reported issue, link the source, credit the author, and explain
+   how the lab differs from the original environment. See the [payment example](reproductions/README.md).
 5. **Test both sides.** Show that the unsafe default fails for the intended reason
    and the safeguard passes. Add a case where legitimate work should still succeed,
    such as a confirmed cancellation. Explain any limits of the simulation.

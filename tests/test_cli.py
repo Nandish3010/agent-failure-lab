@@ -5,6 +5,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
+from agent_failure_lab import SCENARIOS
 from agent_failure_lab.__main__ import main
 
 
@@ -22,8 +23,8 @@ class CommandTests(unittest.TestCase):
     def test_default_comparison_lists_every_scenario(self):
         code, output = invoke()
         self.assertEqual(code, 0)
-        self.assertEqual(output.count("PASS"), 5)
-        self.assertEqual(output.count("FAIL"), 5)
+        self.assertEqual(output.count("PASS"), len(SCENARIOS))
+        self.assertEqual(output.count("FAIL"), len(SCENARIOS))
 
     def test_legacy_order_commands(self):
         for mode, count in (("unsafe", 3), ("idempotent", 1)):
@@ -45,7 +46,7 @@ class CommandTests(unittest.TestCase):
     def test_all_guarded_checks_succeed(self):
         code, output = invoke("--scenario", "all", "--mode", "safe", "--check")
         self.assertEqual(code, 0)
-        self.assertEqual(output.count("PASS"), 5)
+        self.assertEqual(output.count("PASS"), len(SCENARIOS))
 
     def test_incompatible_flags_are_errors(self):
         for option in (("--mode", "idempotent"), ("--order-id", "order-A")):
