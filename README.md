@@ -1,8 +1,36 @@
 # Agent Failure Lab
 
-Run six small LangGraph experiments to see how an agent can finish a task and still leave the wrong state behind. Each experiment runs twice with the same inputs. The first run reproduces a failure. The second adds one safeguard and checks the outcome.
+Check what your LangGraph workflow actually saved after a worker crashed and resumed.
+A ticket tool can return `OK` twice whether it saved one record or two. The recovery
+test reads the destination to tell those cases apart.
 
-## Run all six
+## Test your own workflow
+
+Install the local package into your test environment with `uv pip install /path/to/agent-failure-lab`.
+Connect a graph factory, wrap one synchronous write and supply a read-only count
+for a fresh action in a disposable store. The lab stops the worker after the write
+returns and resumes the same saved thread in another process.
+
+```python
+from agent_failure_lab.recovery import check_recovery
+
+def test_one_ticket():
+    result = check_recovery(
+        build, request, thread_id=approval_id,
+        count=lambda: test_store.count_for(approval_id),
+    )
+    result.assert_once()
+```
+
+See the [integration guide](reproductions/recovery.md) for the factory signature,
+isolation requirements and an [external support agent](reproductions/support_tickets.py)
+we tested with local SQLite and scripted model responses. One request created two
+tickets after restart. With a durable action ID, it created one. The runner executes
+your application code, so use test services and keep live credentials out of the worker.
+
+## Run the six built-in experiments
+
+Each experiment uses the same inputs twice, first to reproduce a failure and then to check a safeguard.
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run these commands from the project root. The project defaults to Python 3.13. After setup, all experiments run offline with synthetic inputs, local tools and no model keys.
 
