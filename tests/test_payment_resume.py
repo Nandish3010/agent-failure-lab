@@ -1,8 +1,8 @@
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
-from agent_failure_lab import SCENARIOS, run_scenario
-from agent_failure_lab.payment_resume import Ledger, replay
+from agent_failure_lab.examples import SCENARIOS, run_scenario
+from agent_failure_lab.examples.payment_resume import Ledger, replay
 
 
 class PaymentReplayTests(unittest.TestCase):

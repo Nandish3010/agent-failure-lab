@@ -1,11 +1,11 @@
 import unittest
 
-from agent_failure_lab import StoredOrder, ToolAttempt, run_experiment
+from agent_failure_lab.examples.orders import StoredOrder, ToolAttempt, run_experiment
 
 
 class OrderTimeoutTests(unittest.TestCase):
     def test_idempotent_mode_commits_once_across_retry_and_resume(self):
-        result = run_experiment("idempotent", "order-A")
+        result = run_experiment("safe", "order-A")
         (run,) = result.runs
 
         self.assertEqual(run.attempts_before_resume, 2)
@@ -46,7 +46,7 @@ class OrderTimeoutTests(unittest.TestCase):
         )
 
     def test_deduplication_is_scoped_to_each_logical_order(self):
-        result = run_experiment("idempotent", "order-A", "order-B", "order-A")
+        result = run_experiment("safe", "order-A", "order-B", "order-A")
 
         self.assertEqual(
             result.stored_orders, (StoredOrder(1, "order-A"), StoredOrder(2, "order-B"))

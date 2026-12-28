@@ -1,8 +1,8 @@
 import unittest
 
-from agent_failure_lab import SCENARIOS, run_scenario
-from agent_failure_lab.retry_loop import ATTEMPT_BUDGET, GRAPH_LIMIT
-from agent_failure_lab.stale_memory import CityUpdate
+from agent_failure_lab.examples import SCENARIOS, run_scenario
+from agent_failure_lab.examples.retry_loop import ATTEMPT_BUDGET, GRAPH_LIMIT
+from agent_failure_lab.examples.stale_memory import CityUpdate
 
 
 class ComparisonTests(unittest.TestCase):

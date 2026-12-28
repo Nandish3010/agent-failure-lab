@@ -1,4 +1,6 @@
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -10,6 +12,16 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from agent_failure_lab.recovery import RecoveryNotVerified, check_recovery
+
+
+class ImportTests(unittest.TestCase):
+    def test_recovery_does_not_import_examples(self):
+        # Test discovery may have already imported the CLI in this process.
+        probe = (
+            "import sys, agent_failure_lab.recovery\n"
+            "sys.exit('agent_failure_lab.examples' in sys.modules)"
+        )
+        subprocess.run([sys.executable, "-c", probe], check=True)
 
 
 class Ticket(TypedDict, total=False):
@@ -50,9 +62,7 @@ class RecoveryTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.db = Path(folder.name) / "support.sqlite"
         with closing(sqlite3.connect(self.db)) as conn, conn:
-            conn.execute(
-                "CREATE TABLE tickets(action TEXT, subject TEXT, dedupe TEXT UNIQUE)"
-            )
+            conn.execute("CREATE TABLE tickets(action TEXT, subject TEXT, dedupe TEXT UNIQUE)")
 
     def count(self, action):
         with closing(sqlite3.connect(self.db.as_uri() + "?mode=ro", uri=True)) as conn:
@@ -71,9 +81,7 @@ class RecoveryTests(unittest.TestCase):
 
     def test_identical_ok_replies_cannot_mask_duplicates(self):
         result = self.run_case("unprotected")
-        self.assertEqual(
-            (result.attempts, result.after_crash, result.after_resume), (2, 1, 2)
-        )
+        self.assertEqual((result.attempts, result.after_crash, result.after_resume), (2, 1, 2))
         with self.assertRaisesRegex(AssertionError, "2 after resume"):
             result.assert_once()
 

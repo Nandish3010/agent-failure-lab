@@ -14,7 +14,7 @@ from langchain.chat_models import init_chat_model
 from langchain.tools import tool
 from langchain_core.tools import InjectedToolArg
 
-from agent_failure_lab.payment_resume import Ledger, replay
+from agent_failure_lab.examples.payment_resume import Ledger, replay
 
 
 @contextmanager

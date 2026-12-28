@@ -33,7 +33,7 @@ class RecoveryResult:
         return self.after_crash == self.after_resume == 1
 
     def assert_once(self) -> None:
-        """Fail a unittest or pytest test when the destination contains the wrong count."""
+        """Require one row at each check. Verify identity and contents separately."""
         if not self.passed:
             raise AssertionError(
                 f"{self.thread_id}: expected one saved record, saw {self.after_crash} "
@@ -127,12 +127,7 @@ def check_recovery(
     test destination. Use synchronous, immediately visible writes. This runs real
     application code with the caller's permissions. It is not a network sandbox.
     """
-    if (
-        not thread_id
-        or not thread_id.strip()
-        or not math.isfinite(timeout)
-        or timeout <= 0
-    ):
+    if not thread_id or not thread_id.strip() or not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Provide a thread ID and a finite positive worker timeout")
     if _read_count(count, "before the run") != 0:
         raise RecoveryNotVerified("Use a fresh action ID with no existing records")
@@ -141,11 +136,7 @@ def check_recovery(
         _run(build, inputs, thread_id, folder, False, timeout)
         first = _read_count(count, "after crash")
         if first == 0:
-            raise RecoveryNotVerified(
-                "The watched call returned without an observable write"
-            )
+            raise RecoveryNotVerified("The watched call returned without an observable write")
         _run(build, None, thread_id, folder, True, timeout)
         final = _read_count(count, "after resume")
-        return RecoveryResult(
-            thread_id, (folder / "attempts").stat().st_size, first, final
-        )
+        return RecoveryResult(thread_id, (folder / "attempts").stat().st_size, first, final)

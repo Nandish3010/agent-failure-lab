@@ -5,8 +5,8 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from agent_failure_lab import SCENARIOS
 from agent_failure_lab.__main__ import main
+from agent_failure_lab.examples import SCENARIOS
 
 
 def invoke(*args):
@@ -26,13 +26,21 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(output.count("PASS"), len(SCENARIOS))
         self.assertEqual(output.count("FAIL"), len(SCENARIOS))
 
-    def test_legacy_order_commands(self):
-        for mode, count in (("unsafe", 3), ("idempotent", 1)):
-            code, output = invoke("--mode", mode, "--order-id", "order-123")
-            self.assertEqual(code, 0)
-            self.assertIn("logical order order-123", output)
-            self.assertIn("Tool attempts: 3", output)
-            self.assertIn(f"Stored orders: {count}", output)
+    def test_mode_alone_checks_every_scenario(self):
+        for mode, status in (("unsafe", 1), ("safe", 0)):
+            with self.subTest(mode=mode):
+                code, output = invoke("--mode", mode, "--check", "--json")
+                self.assertEqual(code, status)
+                rows = json.loads(output)
+                self.assertEqual([row["scenario"] for row in rows], list(SCENARIOS))
+                self.assertTrue(all(row["mode"] == mode for row in rows))
+
+    def test_order_details_use_the_standard_output(self):
+        code, output = invoke("--scenario", "order-timeout", "--mode", "safe", "--check")
+        self.assertEqual(code, 0)
+        self.assertIn("Tool attempts: 3", output)
+        self.assertIn("Observed | orders=1", output)
+        self.assertEqual(output.count("PASS"), 1)
 
     def test_json_is_machine_readable_and_check_catches_failure(self):
         code, output = invoke("--scenario", "wrong-tool", "--json", "--check")
@@ -48,8 +56,8 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(output.count("PASS"), len(SCENARIOS))
 
-    def test_incompatible_flags_are_errors(self):
+    def test_retired_order_options_are_errors(self):
         for option in (("--mode", "idempotent"), ("--order-id", "order-A")):
-            with contextlib.redirect_stderr(io.StringIO()):
-                code, _ = invoke("--scenario", "retry-loop", *option)
-            self.assertEqual(code, 2)
+            with self.subTest(option=option), contextlib.redirect_stderr(io.StringIO()):
+                code, _ = invoke(*option)
+                self.assertEqual(code, 2)

@@ -4,7 +4,7 @@ Use Agent Failure Lab to check a synchronous Python LangGraph workflow that writ
 to a disposable database or service. Keep the application's validation, routing and
 retry policy. The lab supplies a SQLite checkpointer, stops a worker immediately
 after the watched function returns, starts a second worker and resumes the saved
-thread. A separate observation in the parent process decides whether recovery was safe.
+thread. The parent process reads the destination after the crash and after resume.
 
 ## Run the local check
 
@@ -12,16 +12,19 @@ From the repository or pilot folder, install [uv](https://docs.astral.sh/uv/gett
 
 ```sh
 uv sync --locked
-uv run --frozen --offline python -m unittest discover -s tests -p test_recovery.py -v
+uv run --frozen --offline python -m unittest discover -s tests -p "test_recovery*.py" -v
 ```
 
 The test suite deliberately includes an unsafe writer. It verifies the lab catches
 the duplicate. All tests should pass. The [local ticket fixture](../tests/test_recovery.py)
-shows the full integration. The test uses no real account or model.
+shows the full integration. The [identity tests](../tests/test_recovery_identity.py)
+also catch a replacement and a change to the same ticket. These tests use no real account or model.
 
 ## Bring a graph
 
-Install this package in a disposable test environment. Adapt the following template to
+Install this package in a disposable test environment with
+`uv pip install /path/to/agent-failure-lab`. It pins LangGraph 1.3.6 and
+`langgraph-checkpoint-sqlite` 3.1.2. Adapt the following template to
 your application. The factory lives at module level so Python can import it in a fresh
 worker. A partially applied function can carry a database path and a stable action ID.
 Build the graph with the supplied checkpointer and register the wrapped function at
@@ -53,7 +56,8 @@ def test_one_ticket(tmp_path):
 ```
 
 The application provides `TicketStore` and `build_support_graph` in the template.
-The count must come from the destination, with a new read on each call. Scope it
+The observer makes three reads in order. It checks the baseline, the state after
+the crash and the state after resume. Query the destination each time. Scope it
 to the single approved operation. If the service lacks a correlation ID, use a fresh
 test destination with no competing writers. Two separate requests may have identical
 content. Share the authorization ID across retries only.
@@ -71,7 +75,15 @@ can reach the network. A hard exit skips cleanup in the first worker.
 This pilot targets one immediately visible commit and one automatic resume. It assumes
 that the watched function returns only after committing. It does not model eventually
 consistent reads, distributed workers or approvals that still require a human on resume.
-A count does not prove payload correctness. Assert contents separately.
+
+## Check record identity
+
+One row can hide a replacement. In the [SQLite test](../tests/test_recovery_identity.py),
+`INSERT OR REPLACE` removes ticket 1 and creates ticket 2. Both reads return one row,
+so the count check alone passes. The [support example](support_tickets.py) keeps the
+rows from the same three reads. On protected runs it checks that the ticket ID,
+session and description match across recovery. Choose stable fields for your own
+workflow. Matching snapshots cannot rule out changes between observations.
 
 ## Reproduce the external application test
 
@@ -100,8 +112,9 @@ uv run --frozen --with google-genai==3.12.0 --with pydantic-settings==2.16.4 pyt
 
 The application safeguard in [support_tickets.py](support_tickets.py) places a receipt
 and the ticket in the same transaction. Replaying the same ID returns its receipt.
-The test checks that the session and description are correct and that B and C both
-create a ticket. The intentional failure on A is evidence of detection. The command
+The test verifies that B and C each create a distinct ticket and that each ticket
+keeps its ID, session and description through restart. The intentional failure on A
+is evidence of detection. The command
 exits successfully only if the observed outcomes match the table.
 
 The receipt wrapper relies on this specific SQLite writer and runs in a single-purpose
