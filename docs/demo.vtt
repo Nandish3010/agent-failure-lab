@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.250 --> 00:00:01.561
+One customer request.
+
+00:00:01.750 --> 00:00:03.015
+Two support tickets.
+
+00:00:03.280 --> 00:00:05.309
+And the retry test passed. How?
+
+00:00:05.600 --> 00:00:08.620
+The worker used the same
+request key both times,
+
+00:00:08.620 --> 00:00:11.333
+so the database kept just one ticket.
+
+00:00:11.800 --> 00:00:13.393
+Now let’s try a restart.
+
+00:00:14.400 --> 00:00:18.440
+Agent Failure Lab stops the worker
+right after the database saves the ticket,
+
+00:00:18.440 --> 00:00:21.105
+before LangGraph saves the result.
+
+00:00:21.450 --> 00:00:23.890
+A fresh worker picks up the same request.
+
+00:00:24.850 --> 00:00:27.939
+The key was only in memory,
+so it makes a new one.
+
+00:00:29.750 --> 00:00:31.306
+The database accepts it.
+
+00:00:31.650 --> 00:00:33.156
+Now we have a duplicate.
+
+00:00:34.750 --> 00:00:35.852
+Here’s the fix.
+
+00:00:36.320 --> 00:00:40.785
+Use the approval ID saved
+in the workflow as the request key.
+
+00:00:41.850 --> 00:00:43.418
+Run the same crash again.
+
+00:00:44.350 --> 00:00:46.760
+Two calls, one unchanged ticket.
+
+00:00:47.420 --> 00:00:50.017
+A separate approval
+still creates a new one.
+
+00:00:51.480 --> 00:00:55.962
+Clone Agent Failure Lab
+and run this command to try it locally.
+
+00:00:56.640 --> 00:00:58.366
+No API keys needed.
