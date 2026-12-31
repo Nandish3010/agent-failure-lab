@@ -39,6 +39,22 @@ checks for a replacement ticket and an overwritten description.
 [Play or download the MP4](https://raw.githubusercontent.com/Nandish3010/agent-failure-lab/main/docs/demo.mp4) ·
 [Captions](docs/demo.vtt)
 
+## Run the purchase order reconciliation demo
+
+In the [reconciliation demo](reproductions/reconciliation.py), a buyer approves
+100 simulated purchase orders, then withdraws approval as the supplier accepts
+order 30. Deduplication prevents a repeat of order 30 after restart but still
+allows orders 31–100. Checking authorization before placing new orders stops
+those later orders.
+
+```sh
+uv run --locked python -m reproductions.reconciliation
+```
+
+The read-only report reviews supplier records from order 30 back to order 1.
+It leaves missing or conflicting evidence unresolved. Any corrective
+action requires separate authorization.
+
 ## Test your own workflow
 
 Start with the [working ticket fixture](tests/test_recovery.py) and the
