@@ -34,7 +34,7 @@ modes, disable tracing and bound every loop. Test both modes and a legitimate ac
 ## Open a pull request
 
 Small fixes can go straight to a pull request. For larger changes, start an issue
-to compare approaches. Branch from `main` and run the [CI checks](.github/workflows/test.yml)
+to compare approaches. Branch from `main` and run these checks
 from the project root with [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```sh
@@ -45,3 +45,22 @@ uv run --frozen --offline python -m agent_failure_lab --scenario all --mode safe
 
 Open the pull request against `main`. Link the issue if there is one and give
 reviewers a command they can run, the expected result and any checks you skipped.
+
+## Review and merge
+
+[GitHub Actions](.github/workflows/test.yml) runs the `test` check on pull
+requests to `main`. It tests Python 3.11 and 3.13 on Linux and checks the
+installed wheel in a clean environment. First-time contributors from forks
+may need the maintainer to authorize the workflow run.
+
+Anyone can open a pull request. Only @Nandish3010 merges pull requests,
+and external contributions need their review and approval. If changes are
+needed, the maintainer will comment with specific steps and how to verify
+the result. If a pull request is closed without merging, the maintainer
+will explain why.
+
+Keep your branch up to date with `main` and wait for `test` to pass. If
+your branch falls behind, merge the latest `main` into it and push the
+update. Changes to the diff invalidate earlier approvals, so request a new
+review after updating. The maintainer also submits changes by pull request,
+passes the same checks and uses a logged review exception for their own work.
