@@ -55,6 +55,16 @@ The read-only report reviews supplier records from order 30 back to order 1.
 It leaves missing or conflicting evidence unresolved. Any corrective
 action requires separate authorization.
 
+## Recovery tests with other projects
+
+These optional tests run pinned third-party code with synthetic data. Use a
+disposable environment without credentials. Standard CI skips these tests.
+
+- [Hexagon refunds](reproductions/hexagon_refund/) kept one refund row but returned a duplicate order error after restart.
+- [Inventory ERP](reproductions/inventory_erp/) returned the same receipt on retry and created no order for a rejected request.
+- [Telegram Muse Bridge](reproductions/telegram_muse/) sent the same text twice when a simulated photo upload failed once.
+- [MemPalace](reproductions/mempalace/) saved two identical diary entries when the first read timed out after a successful write.
+
 ## Test your own workflow
 
 Start with the [working ticket fixture](tests/test_recovery.py) and the
