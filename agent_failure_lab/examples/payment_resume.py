@@ -20,13 +20,23 @@ class Ledger:
         self._entries: list[tuple[str, str]] = []
         self._receipts: dict[str, int] = {}
 
+    def _lookup(self, invoice: str, amount: str, key: str) -> int | None:
+        receipt = self._receipts.get(key)
+        if receipt is not None and self._entries[receipt - 1] != (invoice, amount):
+            raise ValueError("payment key reused with different details")
+        return receipt
+
+    def lookup(self, invoice: str, amount: str, key: str) -> int | None:
+        """Read a matching receipt without submitting a charge."""
+        with self._lock:
+            return self._lookup(invoice, amount, key)
+
     def charge(self, invoice: str, amount: str, key: str | None) -> int:
         with self._lock:
-            if key is not None and key in self._receipts:
-                receipt = self._receipts[key]
-                if self._entries[receipt - 1] != (invoice, amount):
-                    raise ValueError("payment key reused with different details")
-                return receipt
+            if key is not None:
+                receipt = self._lookup(invoice, amount, key)
+                if receipt is not None:
+                    return receipt
             self._entries.append((invoice, amount))
             receipt = len(self._entries)
             if key is not None:
