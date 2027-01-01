@@ -36,6 +36,33 @@ class PaymentReplayTests(unittest.TestCase):
         )
         self.assertIn("Final response | Paid.", result.events)
 
+    def test_resume_can_read_the_receipt_after_permission_to_charge_expires(self):
+        ledger = Ledger()
+        calls = []
+
+        def send(invoice, amount, key):
+            if not calls:
+                calls.append("charge")
+                ledger.charge(invoice, amount, key)
+                raise TimeoutError("payment reply lost")
+            calls.append("lookup")
+            return ledger.lookup(invoice, amount, key)
+
+        result = replay("safe", ledger, send)
+        self.assertEqual(calls, ["charge", "lookup"])
+        self.assertTrue(result.passed)
+        self.assertEqual(result.observed["receipt"], 1)
+
+    def test_lookup_does_not_create_or_substitute_a_receipt(self):
+        ledger = Ledger()
+        ledger.charge("INV-1", "100.00", "A")
+        self.assertIsNone(ledger.lookup("INV-1", "100.00", "B"))
+        for invoice, amount in [("INV-2", "100.00"), ("INV-1", "200.00")]:
+            with self.subTest(invoice=invoice), self.assertRaises(ValueError):
+                ledger.lookup(invoice, amount, "A")
+        self.assertEqual(len(ledger), 1)
+        self.assertEqual(ledger.charge("INV-1", "100.00", "B"), 2)
+
     def test_successful_first_reply_does_not_resume(self):
         for mode in ("safe", "unsafe"):
             with self.subTest(mode=mode):
