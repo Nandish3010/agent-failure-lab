@@ -1,0 +1,32 @@
+diff --git a/examples/langgraph_receipts.py b/examples/langgraph_receipts.py
+index d527efe..b67f7ef 100644
+--- a/examples/langgraph_receipts.py
++++ b/examples/langgraph_receipts.py
+@@ -25,3 +25,3 @@ sys.path.insert(0, str(ROOT))
+
+-def run_orders(folder: Path):
++def build_orders(folder: Path, watch):
+     # Reuse the scripted graph and its checks for optional dependencies.
+@@ -29,3 +29,3 @@ def run_orders(folder: Path):
+     from examples.langgraph_audit import audited_tool_node
+-    from examples.langgraph_gate import run_in_graph, tool
++    from examples.langgraph_gate import tool
+     from recusal.audit import AuditLog
+@@ -34,5 +34,6 @@ def run_orders(folder: Path):
+     with closing(sqlite3.connect(store)) as db:
+-        db.execute("CREATE TABLE refunds (order_id TEXT PRIMARY KEY, cents INTEGER)")
++        db.execute("CREATE TABLE IF NOT EXISTS refunds (order_id TEXT PRIMARY KEY, cents INTEGER)")
+
+     @tool
++    @watch
+     def refund(order_id: str, amount_cents: int) -> str:
+@@ -57,2 +58,9 @@ def run_orders(folder: Path):
+     ]
++    return node, calls, store, log, orders
++
++
++def run_orders(folder: Path):
++    from examples.langgraph_gate import run_in_graph
++
++    node, calls, store, log, orders = build_orders(folder, lambda fn: fn)
+     messages = run_in_graph(node, calls)

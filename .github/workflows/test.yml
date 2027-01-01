@@ -1,6 +1,15 @@
 name: Failure scenario tests
 
-on: [push, pull_request]
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, 'pilot/**', 'setup/**']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -17,6 +26,23 @@ jobs:
         with:
           version: latest-known
           require-checksums: true
-      - run: uv sync --locked
-      - run: uv run --frozen --offline python -m unittest discover -s tests -v
-      - run: uv run --frozen --offline python -m agent_failure_lab --scenario all --mode safe --check
+      - name: Run tests and safe scenarios on Python 3.11 and 3.13
+        shell: bash
+        run: |
+          for version in 3.11 3.13; do
+            echo "::group::Python $version"
+            uv sync --locked --python "$version"
+            .venv/bin/python -m unittest discover -s tests -v
+            .venv/bin/python -m agent_failure_lab --scenario all --mode safe --check
+            echo "::endgroup::"
+          done
+      - name: Verify the installed wheel in a clean environment
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/wheel-env
+        run: |
+          uv build --wheel --out-dir "$RUNNER_TEMP/dist"
+          uv sync --locked --offline --python 3.13 --no-install-project
+          python="$UV_PROJECT_ENVIRONMENT/bin/python"
+          uv pip install --python "$python" --offline --no-deps "$RUNNER_TEMP"/dist/*.whl
+          uv pip check --python "$python"
+          "$python" -I -m agent_failure_lab --scenario all --mode safe --check
