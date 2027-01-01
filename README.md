@@ -89,6 +89,8 @@ disposable environment without credentials. Standard CI skips these tests.
 - [Inventory ERP](reproductions/inventory_erp/) returned the same receipt on retry and created no order for a rejected request.
 - [Telegram Muse Bridge](reproductions/telegram_muse/) sent the same text twice when a simulated photo upload failed once.
 - [MemPalace](reproductions/mempalace/) saved two identical diary entries when the first read timed out after a successful write.
+- [Cal-ITP](reproductions/cal_itp/) resent all 25 notifications on retry when only the summary email failed.
+- [agent-dpd](reproductions/agent_dpd/) saved a second evidence node when the caller retried `add_node` after missing its reply.
 
 ## Test your own workflow
 
