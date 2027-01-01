@@ -55,6 +55,31 @@ The read-only report reviews supplier records from order 30 back to order 1.
 It leaves missing or conflicting evidence unresolved. Any corrective
 action requires separate authorization.
 
+## Can a missing order still arrive?
+
+In the [late order demo](reproductions/late_order.py), the shop saves request A
+in its queue. The worker crashes before it checkpoints the reply. On restart,
+three lookups find no order. The queued request can still create one.
+
+```sh
+uv run --locked python -m reproductions.late_order
+```
+
+The unsafe retry places B immediately. When A runs later, the demo expects
+**two orders**. The other cases check when a replacement is safe.
+
+- Empty lookups or a cancellation request leave A unresolved.
+- If the writer finishes first, the shop returns A’s original receipt.
+- If cancellation wins, the writer can never place A. Placing B still needs
+  separate approval.
+
+The demo controls which operation runs first using synthetic data in temporary
+SQLite databases. It calls no external services. The cancellation guarantee
+depends on every writer honoring the shop’s final decision.
+
+Based on [Mikhail’s feedback](https://github.com/Nandish3010/agent-failure-lab/pull/1#issuecomment-8274990359)
+and his [queued order test](https://github.com/NexusFox88/hexagon-recovery-examples/blob/46fc409f11c67a26254842ab934109441759a0ed/recovery050/test_late_order.py).
+
 ## Recovery tests with other projects
 
 These optional tests run pinned third-party code with synthetic data. Use a
